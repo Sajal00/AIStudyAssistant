@@ -7,31 +7,31 @@ import shutil
 import os
 router = APIRouter()
 UPLOAD_DIR = "data/uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @router.post("/upload-pdf")
 async def upload_pdf(file: UploadFile = File(...)):
-    file_path = os.path.join(UPLOAD_DIR, file.filename)
+    try:
+        file_path = os.path.join(UPLOAD_DIR, file.filename)
 
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
 
-     # Extract PDF text
-    documents = load_pdf(file_path)
-    chunks = chunk_documents(documents)
-    chunk_data = []
-    vector_store = create_vector_store(chunks)
+        documents = load_pdf(file_path)
+        chunks = chunk_documents(documents)
 
-    for i, chunk in enumerate(chunks[:5]):
-        chunk_data.append({
-            "chunk_number": i + 1,
-            "characters": len(chunk.page_content),
-            "preview": chunk.page_content[:300]
-        })
+        vector_store = create_vector_store(chunks)
 
-    return {
-        "filename": file.filename,
-        "total_pages": len(documents),
-        "total_chunks": len(chunks),
-        "message": "Vector store created successfully"
-    }
+        return {
+            "filename": file.filename,
+            "total_pages": len(documents),
+            "total_chunks": len(chunks),
+            "message": "Vector store created successfully"
+        }
+
+    except Exception as e:
+        return {
+            "error": str(e),
+            "message": "Upload failed"
+        }
